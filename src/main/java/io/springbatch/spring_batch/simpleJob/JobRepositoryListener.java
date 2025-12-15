@@ -1,4 +1,4 @@
-package io.springbatch.spring_batch;
+package io.springbatch.spring_batch.simpleJob;
 
 import org.springframework.batch.core.*;
 import org.springframework.batch.core.repository.JobRepository;

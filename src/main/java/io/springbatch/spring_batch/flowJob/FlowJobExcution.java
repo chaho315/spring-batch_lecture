@@ -1,4 +1,4 @@
-package io.springbatch.spring_batch;
+package io.springbatch.spring_batch.flowJob;
 
 import lombok.RequiredArgsConstructor;
 import org.springframework.batch.core.Job;

@@ -1,6 +1,17 @@
 spring:
   profiles:
     active: mysql
+  # Virtual Threads 활성화 (Java 21+, Spring Boot 3.2+)
+  threads:
+    virtual:
+      enabled: true
+
+server:
+  tomcat:
+    threads:
+      max: 20 # 톰캣 최대 스레드 수 제한 (가상 스레드 환경에서는 낮게 설정해도 됨)
+      min-spare: 5 # 최소 유휴 스레드
+
 ---
 ###################
 spring:
