@@ -1,0 +1,33 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="io.springbatch.spring_batch.batch.mapper.CalculMapper">
+
+    <insert id="insertHeader" parameterType="io.springbatch.spring_batch.batch.domain.HeaderVO">
+        INSERT INTO header (
+            type, query_date, error_code, error_msg, total_record_count, gid_mid
+        ) VALUES (
+            #{type}, #{queryDate}, #{errorCode}, #{errorMsg}, #{totalRecordCount}, #{gidMid}
+        )
+    </insert>
+
+    <insert id="insertBody" parameterType="io.springbatch.spring_batch.batch.domain.BodyVO">
+        INSERT INTO body (
+            type, seq, pay_method, mid, settle_date, acquirer_code, card_code, tid, original_tid, order_id,
+            trans_type, auth_date, cancel_date, currency, settle_amount, fee, vat, hold_amount, deposit_amount,
+            default_yn, branch_mid, branch_order_id
+        ) VALUES (
+            #{type}, #{seq}, #{payMethod}, #{mid}, #{settleDate}, #{acquirerCode}, #{cardCode}, #{tid}, #{originalTid}, #{orderId},
+            #{transType}, #{authDate}, #{cancelDate}, #{currency}, #{settleAmount}, #{fee}, #{vat}, #{holdAmount}, #{depositAmount},
+            #{defaultYn}, #{branchMid}, #{branchOrderId}
+        )
+    </insert>
+
+    <insert id="insertTail" parameterType="io.springbatch.spring_batch.batch.domain.TailVO">
+        INSERT INTO tail (
+            type, body_record_count, currency, total_settle_amount, total_fee, total_vat, total_hold_amount, total_deposit_amount
+        ) VALUES (
+            #{type}, #{bodyRecordCount}, #{currency}, #{totalSettleAmount}, #{totalFee}, #{totalVat}, #{totalHoldAmount}, #{totalDepositAmount}
+        )
+    </insert>
+
+</mapper>
