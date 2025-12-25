@@ -7,14 +7,13 @@ import org.springframework.boot.web.client.RestTemplateBuilder;
 import org.springframework.http.HttpHeaders;
 import org.springframework.http.MediaType;
 import org.springframework.http.client.ClientHttpResponse;
-import org.springframework.http.client.HttpComponentsClientHttpRequestFactory;
 import org.springframework.web.client.ResponseErrorHandler;
 import org.springframework.web.client.RestTemplate;
 
 import java.io.IOException;
 import java.util.List;
 
-public abstract class AbstractApiService { // abstract 키워드 추가
+public abstract class AbstractApiService {
     public ApiResponseVO service(List<? extends ApirequestVO> apiRequest){
 
         RestTemplateBuilder restTemplateBuilder = new RestTemplateBuilder();
@@ -24,9 +23,14 @@ public abstract class AbstractApiService { // abstract 키워드 추가
                 return false;
             }
 
+            @Override
+            public void handleError(ClientHttpResponse response) throws IOException {
+                // 에러 처리 로직 (필요 시 구현)
+            }
         }).build();
 
-        restTemplate.setRequestFactory(new HttpComponentsClientHttpRequestFactory());
+        // restTemplate.setRequestFactory(...) 제거 -> 기본 설정 사용
+
         HttpHeaders headers = new HttpHeaders();
         headers.setContentType(MediaType.APPLICATION_JSON);
 

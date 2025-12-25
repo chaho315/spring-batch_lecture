@@ -7,6 +7,7 @@ import lombok.RequiredArgsConstructor;
 import org.springframework.batch.core.Job;
 import org.springframework.batch.core.Step;
 import org.springframework.batch.core.job.builder.JobBuilder;
+import org.springframework.batch.core.launch.support.RunIdIncrementer;
 import org.springframework.batch.core.repository.JobRepository;
 import org.springframework.batch.core.step.builder.StepBuilder;
 import org.springframework.context.annotation.Bean;
@@ -24,6 +25,7 @@ public class ApiJobConfiguration {
     public Job apiJob(JobRepository jobRepository, Step apiStep1, Step apiStep2,Step jobStep, JobListener jobListener){
         return new JobBuilder("apiJob", jobRepository)
                 .listener(jobListener)
+                .incrementer(new RunIdIncrementer())
                 .start(apiStep1)
                 .next(jobStep) // 주입받은 jobStep 사용
                 .next(apiStep2)

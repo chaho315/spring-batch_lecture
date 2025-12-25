@@ -16,13 +16,15 @@ $(document).ready(function() {
         e.preventDefault();
         const jobName = $('#jobName').val();
         const cronExpression = $('#cronExpression').val();
+        const jobParameters = $('#jobParameters').val();
+
         if (!jobName) { alert("Job을 선택해주세요."); return; }
 
         $.ajax({
             url: '/api/scheduler/jobs',
             type: 'POST',
             contentType: 'application/json',
-            data: JSON.stringify({ jobName: jobName, cronExpression: cronExpression }),
+            data: JSON.stringify({ jobName: jobName, cronExpression: cronExpression, jobParameters: jobParameters }),
             success: (response) => {
                 showFeedback(response, true);
                 loadJobs();
@@ -36,11 +38,13 @@ $(document).ready(function() {
     $('#job-table tbody').on('click', '.action-btn', function() {
         const jobName = $(this).data('job-name');
         const cron = $(this).data('cron');
+        const params = $(this).data('params');
 
         if ($(this).hasClass('edit-btn')) {
             $('#modalJobName').text(jobName);
             $('#editJobName').val(jobName);
             $('#editCronExpression').val(cron);
+            $('#editJobParameters').val(params);
             modal.css('display', 'flex');
         } else if ($(this).hasClass('delete-btn')) {
             if (confirm(`'${jobName}' 스케줄을 정말 삭제하시겠습니까?`)) {
@@ -77,12 +81,13 @@ $(document).ready(function() {
         e.preventDefault();
         const jobName = $('#editJobName').val();
         const cronExpression = $('#editCronExpression').val();
+        const jobParameters = $('#editJobParameters').val();
 
         $.ajax({
             url: `/api/scheduler/jobs/${jobName}`,
             type: 'PUT',
             contentType: 'application/json',
-            data: JSON.stringify({ cronExpression: cronExpression }),
+            data: JSON.stringify({ cronExpression: cronExpression, jobParameters: jobParameters }),
             success: (response) => {
                 showFeedback(response, true);
                 modal.hide();
@@ -99,7 +104,7 @@ function loadJobNames() {
         type: 'GET',
         success: (jobNames) => {
             const select = $('#jobName');
-            select.empty().append('<option value="">-- Job을 선택하세요 --</option>');
+            select.empty().append('<option value="">-- Job 선택 --</option>');
             jobNames.forEach((name) => select.append(`<option value="${name}">${name}</option>`));
         },
         error: (xhr) => showFeedback('Job 이름 목록을 불러오는 데 실패했습니다: ' + xhr.responseText, false)
@@ -116,14 +121,16 @@ function loadJobs() {
             const tableBody = $('#job-table tbody');
             tableBody.empty();
             jobs.forEach((job) => {
+                const params = job.jobParameters || '';
                 const row = `<tr>
                                 <td>${job.jobName}</td>
                                 <td>${job.cronExpression}</td>
+                                <td>${params}</td>
                                 <td>
                                     <button class="action-btn trigger-btn" data-job-name="${job.jobName}">실행</button>
                                 </td>
                                 <td>
-                                    <button class="action-btn edit-btn" data-job-name="${job.jobName}" data-cron="${job.cronExpression}">수정</button>
+                                    <button class="action-btn edit-btn" data-job-name="${job.jobName}" data-cron="${job.cronExpression}" data-params="${params}">수정</button>
                                     <button class="action-btn delete-btn" data-job-name="${job.jobName}">삭제</button>
                                 </td>
                              </tr>`;

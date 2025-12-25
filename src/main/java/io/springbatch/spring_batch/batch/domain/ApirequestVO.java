@@ -9,5 +9,5 @@ public class ApirequestVO {
 
     private long id;
     private ProductVO productVO;
-
+    private ApiResponseVO apiResponseVO;
 }

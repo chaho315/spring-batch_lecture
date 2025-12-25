@@ -12,8 +12,8 @@
     <h1>스케줄 관리</h1>
 
     <div class="content-card">
-        <h2>신규 스케줄 등록</h2>
-        <div class="search-wrapper">
+        <div class="content-header" style="margin-bottom: 0;">
+            <h2>신규 스케줄 등록</h2>
             <form id="add-schedule-form" class="inline-form">
                 <div class="select-wrapper">
                     <select id="jobName" name="jobName" required>
@@ -21,6 +21,7 @@
                     </select>
                 </div>
                 <input type="text" id="cronExpression" name="cronExpression" class="form-input" placeholder="Cron 표현식" required>
+                <input type="text" id="jobParameters" name="jobParameters" class="form-input" placeholder="파라미터 (key=value,...)">
                 <button type="submit" class="primary-btn">등록</button>
             </form>
         </div>
@@ -39,6 +40,7 @@
             <tr>
                 <th>Job 이름</th>
                 <th>Cron 표현식</th>
+                <th>파라미터</th>
                 <th>수동 실행</th>
                 <th>작업</th>
             </tr>
@@ -63,7 +65,9 @@
                 </div>
                 <label for="editCronExpression">Cron 표현식</label>
                 <input type="text" id="editCronExpression" name="cronExpression" class="form-input" required>
-                <button type="submit" class="primary-btn">저장</button>
+                <label for="editJobParameters">파라미터</label>
+                <input type="text" id="editJobParameters" name="jobParameters" class="form-input" placeholder="key=value,...">
+                <button type="submit" class="primary-btn" style="margin-top: 16px;">저장</button>
             </form>
         </div>
     </div>

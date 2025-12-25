@@ -14,6 +14,9 @@ import io.springbatch.spring_batch.batch.partition.ProductPartitioner;
 import io.springbatch.spring_batch.service.ApiService1;
 import io.springbatch.spring_batch.service.ApiService2;
 import io.springbatch.spring_batch.service.ApiService3;
+import io.springbatch.spring_batch.service.ApiService1;
+import io.springbatch.spring_batch.service.ApiService2;
+import io.springbatch.spring_batch.service.ApiService3;
 import lombok.RequiredArgsConstructor;
 import org.springframework.batch.core.Step;
 import org.springframework.batch.core.configuration.annotation.StepScope;
@@ -33,6 +36,7 @@ import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
 import org.springframework.core.task.TaskExecutor;
 import org.springframework.jdbc.core.BeanPropertyRowMapper;
+import org.springframework.jdbc.core.DataClassRowMapper;
 import org.springframework.scheduling.concurrent.ThreadPoolTaskExecutor;
 import org.springframework.transaction.PlatformTransactionManager;
 
@@ -92,7 +96,7 @@ public class ApiStepConfiguration {
 
         reader.setDataSource(dataSource);
         reader.setPageSize(chunkSize);
-        reader.setRowMapper(new BeanPropertyRowMapper<>(ProductVO.class));
+        reader.setRowMapper(new DataClassRowMapper<>(ProductVO.class));
 
         MySqlPagingQueryProvider queryProvider = new MySqlPagingQueryProvider();
         queryProvider.setSelectClause("id, name, price, type");
