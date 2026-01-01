@@ -13,6 +13,7 @@ import org.springframework.batch.core.launch.support.RunIdIncrementer;
 import org.springframework.batch.core.partition.support.Partitioner;
 import org.springframework.batch.core.repository.JobRepository;
 import org.springframework.batch.core.step.builder.StepBuilder;
+import org.springframework.batch.item.Chunk;
 import org.springframework.batch.item.ExecutionContext;
 import org.springframework.batch.item.ItemProcessor;
 import org.springframework.batch.item.ItemWriter;
@@ -50,7 +51,6 @@ public class DataCompareConfiguration {
     private final JobRepository jobRepository;
     private final PlatformTransactionManager transactionManager;
     private final DataSource dataSource;
-    private int chunkCount = 0;
     private final int chunkSize = 100;
 
     @Bean
@@ -94,13 +94,15 @@ public class DataCompareConfiguration {
     }
 
     @Bean
-    public Step dataCompareSlaveStep(DataCompareProcessor dataCompareProcessor) throws Exception {
+    public Step dataCompareSlaveStep(DataCompareProcessor dataCompareProcessor, ItemWriteListener<TargetTableDto> itemWriteListener) throws Exception {
         return new StepBuilder("dataCompareSlaveStep", jobRepository)
                 .<ResourceTableDto, TargetTableDto>chunk(chunkSize, transactionManager)
                 .reader(resourceReader(0, 0))
                 .processor(dataCompareProcessor)
                 .writer(targetWriter())
-                .listener(dataCompareProcessor) // 구체적인 타입으로 받아 캐스팅 없이 등록
+                .faultTolerant() // 예외 발생 시 리스너 호출을 보장하기 위해 추가
+                .listener((ItemProcessListener<? super ResourceTableDto, ? super TargetTableDto>) dataCompareProcessor) // 구체적인 타입으로 받아 캐스팅 없이 등록
+                .listener(itemWriteListener) // Writer 실행 확인용 리스너 추가
                 .build();
     }
 
@@ -131,12 +133,14 @@ public class DataCompareConfiguration {
     }
 
     @Bean
-    public Step dataCompareSlaveTableB(DataCompareProcessor dataCompareProcessor) throws Exception {
+    public Step dataCompareSlaveTableB(DataCompareProcessor dataCompareProcessor, ItemWriteListener<TargetTableDto> itemWriteListener) throws Exception {
         return new StepBuilder("dataCompareSlaveTableB", jobRepository)
                 .<ResourceTableDto, TargetTableDto>chunk(chunkSize, transactionManager)
                 .reader(resourceTableBReader(null, null))
                 .processor(tableBProcessor())
                 .writer(targetTableBWriter())
+                .faultTolerant() // 예외 발생 시 리스너 호출을 보장하기 위해 추가
+                .listener(itemWriteListener) // Writer 실행 확인용 리스너 추가
                 .build();
     }
 
@@ -282,13 +286,11 @@ public class DataCompareConfiguration {
     @Bean
     @StepScope
     public DataCompareProcessor dataCompareProcessor() {
-        return new DataCompareProcessor(dataSource);
+        return new DataCompareProcessor(dataSource, transactionManager);
     }
 
     @Bean
     public ItemWriter<TargetTableDto> targetWriter() {
-
-        System.out.println("number1 data chunkCount ==== "+ chunkCount);
         String mergeSql = "INSERT INTO TARGET_TABLE_A(ID, DATA_FIELD1, DATA_FIELD2, DATA_FIELD3, DATA_FIELD4, DATA_FIELD5)\n" +
                 "SELECT T.ID,\n" +
                 "       T.DATA_FIELD1,\n" +
@@ -304,12 +306,15 @@ public class DataCompareConfiguration {
                 "                     TARGET_TABLE_A.DATA_FIELD3 = T.DATA_FIELD3,\n" +
                 "                     TARGET_TABLE_A.DATA_FIELD4 = T.DATA_FIELD4,\n" +
                 "                     TARGET_TABLE_A.DATA_FIELD5 = T.DATA_FIELD5";
-        chunkCount++;
+        
         return new JdbcBatchItemWriterBuilder<TargetTableDto>()
                 .dataSource(dataSource)
                 .sql(mergeSql)
                 .itemPreparedStatementSetter((item, ps) -> {
                     ps.setLong(1, item.id());
+                    if(item.id() == 1005){
+                        throw new RuntimeException("에러 발생");
+                    }
                 })
                 .build();
     }
@@ -340,5 +345,25 @@ public class DataCompareConfiguration {
                     ps.setLong(1, item.id());
                 })
                 .build();
+    }
+
+    @Bean
+    public ItemWriteListener<TargetTableDto> itemWriteListener() {
+        return new ItemWriteListener<TargetTableDto>() {
+            @Override
+            public void beforeWrite(Chunk<? extends TargetTableDto> items) {
+                log.info(">>>>> [Writer] Writing {} items", items.size());
+            }
+
+            @Override
+            public void afterWrite(Chunk<? extends TargetTableDto> items) {
+                log.info(">>>>> [Writer] Finished writing {} items", items.size());
+            }
+
+            @Override
+            public void onWriteError(Exception exception, Chunk<? extends TargetTableDto> items) {
+                log.error(">>>>> [Writer] Error writing items", exception);
+            }
+        };
     }
 }

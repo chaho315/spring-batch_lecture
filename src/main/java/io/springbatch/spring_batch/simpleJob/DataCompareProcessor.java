@@ -5,11 +5,15 @@ import io.springbatch.spring_batch.batch.domain.ResourceTableDto;
 import io.springbatch.spring_batch.batch.domain.TargetTableDto;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.batch.core.ExitStatus;
+import org.springframework.batch.core.ItemProcessListener;
 import org.springframework.batch.core.StepExecution;
 import org.springframework.batch.core.StepExecutionListener;
 import org.springframework.batch.item.ItemProcessor;
 import org.springframework.jdbc.core.DataClassRowMapper;
 import org.springframework.jdbc.core.JdbcTemplate;
+import org.springframework.transaction.PlatformTransactionManager;
+import org.springframework.transaction.TransactionDefinition;
+import org.springframework.transaction.support.TransactionTemplate;
 
 import javax.sql.DataSource;
 import java.util.HashMap;
@@ -18,12 +22,15 @@ import java.util.Map;
 import java.util.Objects;
 
 @Slf4j
-public class DataCompareProcessor implements ItemProcessor<ResourceTableDto, TargetTableDto>, StepExecutionListener {
+public class DataCompareProcessor implements ItemProcessor<ResourceTableDto, TargetTableDto>, StepExecutionListener, ItemProcessListener<ResourceTableDto, TargetTableDto> {
     private final DataSource dataSource;
+    private final PlatformTransactionManager transactionManager;
     private Map<CompositeKey, TargetTableDto> targetDataMap;
+    private StepExecution stepExecution;
 
-    public DataCompareProcessor(DataSource dataSource) {
+    public DataCompareProcessor(DataSource dataSource, PlatformTransactionManager transactionManager) {
         this.dataSource = dataSource;
+        this.transactionManager = transactionManager;
     }
 
     @Override
@@ -62,6 +69,7 @@ public class DataCompareProcessor implements ItemProcessor<ResourceTableDto, Tar
 
     @Override
     public void beforeStep(StepExecution stepExecution) {
+        this.stepExecution = stepExecution;
         log.info(">>>>> Loading Target Data into Memory for partition");
         log.info("Slave Step Started. Partition: {}, Thread: {}", stepExecution.getStepName(), Thread.currentThread().getName());
         JdbcTemplate jdbcTemplate = new JdbcTemplate(dataSource);
@@ -80,6 +88,12 @@ public class DataCompareProcessor implements ItemProcessor<ResourceTableDto, Tar
     public ExitStatus afterStep(StepExecution stepExecution){
         log.info("Slave Step Started. Partition: {}, Thread: {}", stepExecution.getStepName(), Thread.currentThread().getName());
         System.out.println("step의 최종상태====="+stepExecution.getExitStatus());
+        if(stepExecution.getExitStatus().equals(ExitStatus.FAILED)){
+            
+            return ExitStatus.FAILED;
+        }
         return null;
     }
+
+
 }
